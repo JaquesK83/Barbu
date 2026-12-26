@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Barbu</title>
+<meta name="claude:search" content="Scoreblad voor het kaartspel Barbu. Kies de spelers, vul per ronde vijf rijen minpunten en een rij pluspunten in; de app telt elke ronde en het eindtotaal op. Groene speeltafel met een wit scoreblad, rode minpunten.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d3b2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Barbu">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+:root{color-scheme:light dark;--felt:#0d3b2c;--on-felt:#fff;--bg:light-dark(#fff,#151a18);--ink:light-dark(#16201c,#f1f4f2);--soft:light-dark(#55625c,#a9b5af);--line:light-dark(#d5dcd8,#35403b);--sum:light-dark(#edf1ee,#222b27);--red:light-dark(#b8122b,#ff8290);--gold:#f5c84b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--felt);color:var(--ink);font:16px/1.4 "Avenir Next",Avenir,"Segoe UI",Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;color:var(--on-felt);padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left))}
+h1{margin:0;flex:1;font-size:28px;line-height:1.05;font-weight:800}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border:0;border-radius:10px;cursor:pointer;color:inherit;background:none}
+header button{background:#ffffff24}
+:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+main{flex:1;overflow:auto;background:var(--bg);overscroll-behavior:contain;scroll-padding:52px 8px 64px 56px;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
+th,td{padding:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);text-align:center;height:44px}
+tr>:first-child{position:sticky;left:0;z-index:1;border-left:0;background:var(--bg);color:var(--soft);font-weight:600;font-size:14px}
+thead th{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:2px solid var(--ink);padding:0 1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(13px,3.7vw,16px)}
+thead tr>:first-child{z-index:3}
+.round td{height:48px;border-left:0;text-align:left;background:var(--bg)}
+.round div{position:sticky;left:12px;display:flex;align-items:center;gap:6px;width:max-content;color:var(--ink);font-size:17px;font-weight:700}
+.round button{font-size:14px;color:var(--soft);text-decoration:underline;padding:0 8px}
+td input{display:block;width:100%;height:44px;border:0;background:none;text-align:center;font:inherit;font-size:17px;color:inherit;padding:0;border-radius:0}
+input::placeholder{color:var(--soft);opacity:.7}
+.neg{color:var(--red)}
+.sum>*{background:var(--sum)!important;font-weight:700;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+tfoot tr>*{position:sticky;bottom:0;z-index:2;height:56px;background:var(--felt)!important;color:var(--on-felt)!important;border-color:#ffffff30;font-weight:700;font-size:18px}
+tfoot tr>:first-child{z-index:3;font-size:14px}
+tfoot .lead{background:var(--gold)!important;color:#1c1600!important}
+#more{padding:16px 12px 24px;position:sticky;left:0;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.main{background:var(--felt);color:var(--on-felt)}
+#msg{margin:0;padding:10px 14px;background:var(--gold);color:#1c1600}
+footer{height:env(safe-area-inset-bottom);flex:none}
+dialog{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:16px;padding:20px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}
+h2{margin:0 0 8px;font-size:24px;line-height:1.1}
+dialog p{margin:0 0 12px;color:var(--soft)}
+.p{display:flex;gap:8px;margin-bottom:8px}
+.p input{flex:1;height:46px;font:inherit;padding:0 12px;border:1px solid var(--soft);border-radius:10px;background:none;color:inherit}
+.p button{width:46px;font-size:22px;padding:0}
+button:disabled{opacity:.35;cursor:default}
+#add{border:1px dashed var(--soft);width:100%}
+.act{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Barbu</h1><button id="players">Spelers</button><button id="new">Nieuw spel</button></header>
+<p id="msg" role="status" hidden>Opslaan lukt niet in deze browser. Sluit de app niet tijdens het spel.</p>
+<main><table id="t"></table><div id="more"><button class="main" id="addRound">+ Nieuwe ronde</button></div></main>
+<footer></footer>
+<dialog id="dlg" aria-labelledby="dt"><form id="f"><h2 id="dt"></h2><p id="note"></p><div id="list"></div><button type="button" id="add">+ Speler toevoegen</button><div class="act"><button type="button" id="cancel">Annuleren</button><button class="main" id="ok"></button></div></form></dialog>
+<dialog id="del" aria-labelledby="delT"><h2 id="delT"></h2><p>De punten van deze ronde worden gewist.</p><div class="act"><button id="delNo">Annuleren</button><button class="main" id="delYes">Verwijderen</button></div></dialog>
+<script>
+{
+const KEY='barbu.v1',ROWS=6,PLUS=5,MIN=2,MAX=10;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+// state: {next, players:[{id,name}], rounds:[ 6 rijen van {spelerId: getal met teken} ]}
+const emptyRound=()=>Array.from({length:ROWS},()=>({}));
+const fmt=n=>n<0?'−'+-n:n>0?'+'+n:'0';
+let state=null,draft=null,fresh=false,delAt=-1;
+try{state=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!state?.players?.length||!Array.isArray(state.rounds))state=null;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('msg').hidden=true}catch{$('msg').hidden=false}}
+const roundSum=(r,id)=>r.reduce((a,row)=>a+(row[id]??0),0);
+const total=id=>state.rounds.reduce((a,r)=>a+roundSum(r,id),0);
+const filled=r=>r.some(row=>Object.keys(row).length);
+
+function render(){
+  const ps=state?.players??[];
+  $('more').hidden=!state;
+  $('players').hidden=!state;
+  if(!state){$('t').innerHTML='';return}
+  const cells=f=>ps.map(f).join('');
+  $('t').style.minWidth=52+ps.length*60+'px';
+  $('t').innerHTML=`<colgroup><col style="width:52px">${cells(()=>'<col>')}</colgroup>
+  <thead><tr><th></th>${cells(p=>`<th scope="col">${esc(p.name)}</th>`)}</tr></thead>
+  <tbody>${state.rounds.map((r,i)=>`<tr class="round"><td colspan="${ps.length+1}"><div>Ronde ${i+1}${state.rounds.length>1?`<button data-del="${i}" aria-label="Ronde ${i+1} verwijderen">Verwijderen</button>`:''}</div></td></tr>
+  ${r.map((row,j)=>`<tr><th scope="row">${j===PLUS?'Plus':'− '+(j+1)}</th>${cells(p=>`<td><input id="c-${i}-${j}-${p.id}" data-c="${i},${j},${p.id}" inputmode="numeric" enterkeyhint="next" autocomplete="off" maxlength="5" placeholder="–" aria-label="${esc(p.name)}, ronde ${i+1}, ${j===PLUS?'pluspunten':'minpunten rij '+(j+1)}" value="${row[p.id]===undefined?'':fmt(row[p.id])}" class="${row[p.id]<0?'neg':''}"></td>`)}</tr>`).join('')}
+  <tr class="sum"><th scope="row">Totaal</th>${cells(p=>`<td data-s="${i},${p.id}"></td>`)}</tr>`).join('')}</tbody>
+  <tfoot><tr><th scope="row">Stand</th>${cells(p=>`<td data-t="${p.id}"></td>`)}</tr></tfoot>`;
+  totals();
+}
+function totals(){
+  for(const c of $('t').querySelectorAll('[data-s]')){
+    const [i,id]=c.dataset.s.split(','),n=roundSum(state.rounds[i],id);
+    c.textContent=fmt(n);c.className=n<0?'neg':'';
+  }
+  const all=state.players.map(p=>total(p.id)),best=Math.max(...all),any=state.rounds.some(filled);
+  $('t').querySelectorAll('[data-t]').forEach((c,k)=>{c.textContent=fmt(all[k]);c.className=any&&all[k]===best?'lead':''});
+}
+const at=e=>{const [i,j,id]=e.dataset.c.split(',');return{row:state.rounds[i][j],plus:+j===PLUS,id}};
+// Het teken volgt uit de rij: het cijferklavier van een iPhone heeft geen minteken.
+$('t').addEventListener('input',({target:e})=>{
+  const {row,plus,id}=at(e),d=e.value.replace(/\D/g,'');
+  if(e.value!==d)e.value=d;
+  if(d==='')delete row[id];else row[id]=plus||+d===0?+d:-d;
+  save();totals();
+});
+$('t').addEventListener('focusin',({target:e})=>{
+  if(!e.dataset.c)return;
+  e.value=e.value.replace(/\D/g,'');e.className='';e.select();
+});
+$('t').addEventListener('focusout',({target:e})=>{
+  if(!e.dataset.c||!e.isConnected)return;
+  const {row,id}=at(e);
+  e.value=row[id]===undefined?'':fmt(row[id]);e.className=row[id]<0?'neg':'';
+});
+$('t').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target.dataset.c)return;
+  e.preventDefault();
+  const all=[...$('t').querySelectorAll('input')],n=all[all.indexOf(e.target)+1];
+  n?n.focus():e.target.blur();
+});
+$('t').addEventListener('click',({target:e})=>{
+  if(e.dataset.del===undefined)return;
+  delAt=+e.dataset.del;
+  if(!filled(state.rounds[delAt]))return drop();
+  $('delT').textContent=`Ronde ${delAt+1} verwijderen?`;$('del').showModal();
+});
+function drop(){state.rounds.splice(delAt,1);save();render()}
+$('delNo').onclick=()=>$('del').close();
+$('delYes').onclick=()=>{$('del').close();drop()};
+$('addRound').onclick=()=>{
+  state.rounds.push(emptyRound());save();render();
+  $('t').querySelector(`[data-c^="${state.rounds.length-1},0,"]`).closest('tr').previousElementSibling.scrollIntoView({block:'start'});
+};
+
+function openPlayers(isNew){
+  fresh=isNew;
+  draft=state?state.players.map(p=>({...p})):Array.from({length:4},()=>({id:null,name:''}));
+  $('dt').textContent=isNew?'Nieuw spel':'Spelers';
+  $('ok').textContent=isNew?'Start':'Klaar';
+  $('cancel').hidden=!state;
+  drawPlayers();$('dlg').showModal();
+}
+function drawPlayers(){
+  const gone=state?.players.some(p=>!draft.some(d=>d.id===p.id));
+  $('note').textContent=fresh?(state?.rounds.some(filled)?'Let op: de punten van het huidige spel worden gewist.':'Wie speelt er mee?'):gone?'Let op: de punten van verwijderde spelers worden gewist.':'Pas namen aan of voeg iemand toe.';
+  $('list').innerHTML=draft.map((p,k)=>`<div class="p"><input id="n-${k}" maxlength="20" autocomplete="off" enterkeyhint="next" placeholder="Speler ${k+1}" aria-label="Naam speler ${k+1}" value="${esc(p.name)}"><button type="button" data-k="${k}" aria-label="Speler ${k+1} verwijderen" ${draft.length<=MIN?'disabled':''}>×</button></div>`).join('');
+  $('add').disabled=draft.length>=MAX;
+}
+$('list').addEventListener('input',({target:e})=>{draft[+e.id.slice(2)].name=e.value});
+$('list').addEventListener('click',({target:e})=>{if(e.dataset.k!==undefined){draft.splice(+e.dataset.k,1);drawPlayers()}});
+$('list').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;
+  e.preventDefault();($('n-'+(+e.target.id.slice(2)+1))??$('ok')).focus();
+});
+$('add').onclick=()=>{draft.push({id:null,name:''});drawPlayers();$('n-'+(draft.length-1)).focus()};
+$('cancel').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('cancel',e=>{if(!state)e.preventDefault()});
+$('dlg').addEventListener('close',()=>{if(!state)openPlayers(true)});
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  let next=state?.next??1;
+  const players=draft.map((p,k)=>({id:p.id??next++,name:p.name.trim()||`Speler ${k+1}`}));
+  let rounds=[emptyRound()];
+  if(!fresh)rounds=state.rounds.map(r=>r.map(row=>Object.fromEntries(players.filter(p=>row[p.id]!==undefined).map(p=>[p.id,row[p.id]]))));
+  state={next,players,rounds};
+  save();render();$('dlg').close();
+});
+$('players').onclick=()=>openPlayers(false);
+$('new').onclick=()=>openPlayers(true);
+
+render();
+if(!state)openPlayers(true);
+try{navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch{}
+}
+</script>
+</body>
+</html>
