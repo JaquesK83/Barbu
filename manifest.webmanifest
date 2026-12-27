@@ -1,7 +1,6 @@
 {
-  "name": "Barbu scoreblad",
+  "name": "Barbu",
   "short_name": "Barbu",
-  "lang": "nl",
   "id": "./",
   "start_url": "./",
   "scope": "./",

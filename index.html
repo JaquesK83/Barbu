@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Barbu</title>
-<meta name="claude:search" content="Scoreblad voor het kaartspel Barbu. Kies de spelers, vul per ronde vijf rijen minpunten en een rij pluspunten in; de app telt elke ronde en het eindtotaal op. Groene speeltafel met een wit scoreblad, rode minpunten.">
+<meta name="claude:search" content="Scoreblad voor het kaartspel Barbu. Kies de spelers, vul per ronde vijf rijen minpunten en een rij pluspunten in; de app telt elke ronde en het eindtotaal op. In het Nederlands, Frans en Engels. Groene speeltafel met een wit scoreblad, rode minpunten.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d3b2c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,7 +20,8 @@ body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--
 header{display:flex;align-items:center;gap:8px;color:var(--on-felt);padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left))}
 h1{margin:0;flex:1;font-size:28px;line-height:1.05;font-weight:800}
 button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border:0;border-radius:10px;cursor:pointer;color:inherit;background:none}
-header button{background:#ffffff24}
+header button{background:#ffffff24;white-space:nowrap}
+@media(max-width:400px){header button{padding:0 10px;font-size:15px}}
 :focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 main{flex:1;overflow:auto;background:var(--bg);overscroll-behavior:contain;scroll-padding:52px 8px 64px 56px;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
@@ -38,14 +39,19 @@ input::placeholder{color:var(--soft);opacity:.7}
 tfoot tr>*{position:sticky;bottom:0;z-index:2;height:56px;background:var(--felt)!important;color:var(--on-felt)!important;border-color:#ffffff30;font-weight:700;font-size:18px}
 tfoot tr>:first-child{z-index:3;font-size:14px}
 tfoot .lead{background:var(--gold)!important;color:#1c1600!important}
-#more{padding:16px 12px 24px;position:sticky;left:0;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#more{max-width:100vw;padding:16px 12px 24px;position:sticky;left:0;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.lang{display:flex;border:1px solid var(--soft);border-radius:10px;overflow:hidden;flex:none}
+.lang button{padding:0;width:44px;font-size:14px;border-radius:0}
+.lang [aria-pressed=true]{background:var(--felt);color:var(--on-felt)}
+#more .lang{margin-left:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
 .main{background:var(--felt);color:var(--on-felt)}
 #msg{margin:0;padding:10px 14px;background:var(--gold);color:#1c1600}
 footer{height:env(safe-area-inset-bottom);flex:none}
 dialog{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:16px;padding:20px;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#000a}
-h2{margin:0 0 8px;font-size:24px;line-height:1.1}
-dialog p{margin:0 0 12px;color:var(--soft)}
+h2{margin:0;font-size:24px;line-height:1.1}
+dialog p{margin:8px 0 12px;color:var(--soft)}
 .p{display:flex;gap:8px;margin-bottom:8px}
 .p input{flex:1;height:46px;font:inherit;padding:0 12px;border:1px solid var(--soft);border-radius:10px;background:none;color:inherit}
 .p button{width:46px;font-size:22px;padding:0}
@@ -56,18 +62,39 @@ button:disabled{opacity:.35;cursor:default}
 </style>
 </head>
 <body>
-<header><h1>Barbu</h1><button id="players">Spelers</button><button id="new">Nieuw spel</button></header>
-<p id="msg" role="status" hidden>Opslaan lukt niet in deze browser. Sluit de app niet tijdens het spel.</p>
-<main><table id="t"></table><div id="more"><button class="main" id="addRound">+ Nieuwe ronde</button></div></main>
+<header><h1>Barbu</h1><button id="players"></button><button id="new"></button></header>
+<p id="msg" role="status" hidden></p>
+<main><table id="t"></table><div id="more"><button class="main" id="addRound"></button><div class="lang" role="group"></div></div></main>
 <footer></footer>
-<dialog id="dlg" aria-labelledby="dt"><form id="f"><h2 id="dt"></h2><p id="note"></p><div id="list"></div><button type="button" id="add">+ Speler toevoegen</button><div class="act"><button type="button" id="cancel">Annuleren</button><button class="main" id="ok"></button></div></form></dialog>
-<dialog id="del" aria-labelledby="delT"><h2 id="delT"></h2><p>De punten van deze ronde worden gewist.</p><div class="act"><button id="delNo">Annuleren</button><button class="main" id="delYes">Verwijderen</button></div></dialog>
+<dialog id="dlg" aria-labelledby="dt"><form id="f"><div class="top"><h2 id="dt"></h2><div class="lang" role="group"></div></div><p id="note"></p><div id="list"></div><button type="button" id="add"></button><div class="act"><button type="button" id="cancel"></button><button class="main" id="ok"></button></div></form></dialog>
+<dialog id="del" aria-labelledby="delT"><h2 id="delT"></h2><p id="delP"></p><div class="act"><button id="delNo"></button><button class="main" id="delYes"></button></div></dialog>
 <script>
 {
 const KEY='barbu.v1',ROWS=6,PLUS=5,MIN=2,MAX=10;
+const TEXT={
+nl:{lang:'Taal',players:'Spelers',newGame:'Nieuw spel',addRound:'+ Nieuwe ronde',add:'+ Speler toevoegen',cancel:'Annuleren',remove:'Verwijderen',start:'Start',done:'Klaar',
+  plus:'Plus',total:'Totaal',score:'Stand',plusPts:'pluspunten',minusPts:n=>`minpunten rij ${n}`,
+  round:n=>`Ronde ${n}`,player:n=>`Speler ${n}`,nameOf:n=>`Naam speler ${n}`,removePlayer:n=>`Speler ${n} verwijderen`,removeRound:n=>`Ronde ${n} verwijderen`,askRound:n=>`Ronde ${n} verwijderen?`,
+  roundLost:'De punten van deze ronde worden gewist.',gameLost:'Let op: de punten van het huidige spel worden gewist.',playersLost:'Let op: de punten van verwijderde spelers worden gewist.',
+  who:'Wie speelt er mee?',edit:'Pas namen aan of voeg iemand toe.',noSave:'Opslaan lukt niet in deze browser. Sluit de app niet tijdens het spel.'},
+fr:{lang:'Langue',players:'Joueurs',newGame:'Nouvelle partie',addRound:'+ Nouvelle manche',add:'+ Ajouter un joueur',cancel:'Annuler',remove:'Supprimer',start:'Commencer',done:'Terminé',
+  plus:'Plus',total:'Total',score:'Score',plusPts:'points positifs',minusPts:n=>`points négatifs, ligne ${n}`,
+  round:n=>`Manche ${n}`,player:n=>`Joueur ${n}`,nameOf:n=>`Nom du joueur ${n}`,removePlayer:n=>`Supprimer le joueur ${n}`,removeRound:n=>`Supprimer la manche ${n}`,askRound:n=>`Supprimer la manche ${n} ?`,
+  roundLost:'Les points de cette manche seront effacés.',gameLost:'Attention : les points de la partie en cours seront effacés.',playersLost:'Attention : les points des joueurs supprimés seront effacés.',
+  who:'Qui joue ?',edit:'Modifiez les noms ou ajoutez un joueur.',noSave:'Impossible d’enregistrer dans ce navigateur. Ne fermez pas l’application pendant la partie.'},
+en:{lang:'Language',players:'Players',newGame:'New game',addRound:'+ New round',add:'+ Add player',cancel:'Cancel',remove:'Delete',start:'Start',done:'Done',
+  plus:'Plus',total:'Total',score:'Score',plusPts:'plus points',minusPts:n=>`minus points, row ${n}`,
+  round:n=>`Round ${n}`,player:n=>`Player ${n}`,nameOf:n=>`Name of player ${n}`,removePlayer:n=>`Remove player ${n}`,removeRound:n=>`Delete round ${n}`,askRound:n=>`Delete round ${n}?`,
+  roundLost:'The points of this round will be erased.',gameLost:'Note: the points of the current game will be erased.',playersLost:'Note: the points of removed players will be erased.',
+  who:'Who is playing?',edit:'Change names or add someone.',noSave:'Saving does not work in this browser. Keep the app open during the game.'}};
+const LANG_KEY='barbu.lang';
+let lang=null;
+try{lang=localStorage.getItem(LANG_KEY)}catch{}
+if(!Object.hasOwn(TEXT,lang))lang=(navigator.languages??[]).map(l=>l.slice(0,2).toLowerCase()).find(l=>Object.hasOwn(TEXT,l))??'nl';
+let T=TEXT[lang];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-// state: {next, players:[{id,name}], rounds:[ 6 rijen van {spelerId: getal met teken} ]}
+// state: {next, players:[{id,name}] (lege naam = "Speler n" in de gekozen taal), rounds:[ 6 rijen van {spelerId: getal met teken} ]}
 const emptyRound=()=>Array.from({length:ROWS},()=>({}));
 const fmt=n=>n<0?'−'+-n:n>0?'+'+n:'0';
 let state=null,draft=null,fresh=false,delAt=-1;
@@ -77,6 +104,7 @@ if(!state?.players?.length||!Array.isArray(state.rounds))state=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('msg').hidden=true}catch{$('msg').hidden=false}}
 const roundSum=(r,id)=>r.reduce((a,row)=>a+(row[id]??0),0);
 const total=id=>state.rounds.reduce((a,r)=>a+roundSum(r,id),0);
+const nameOf=(p,k)=>esc(p.name||T.player(k+1));
 const filled=r=>r.some(row=>Object.keys(row).length);
 
 function render(){
@@ -87,11 +115,11 @@ function render(){
   const cells=f=>ps.map(f).join('');
   $('t').style.minWidth=52+ps.length*60+'px';
   $('t').innerHTML=`<colgroup><col style="width:52px">${cells(()=>'<col>')}</colgroup>
-  <thead><tr><th></th>${cells(p=>`<th scope="col">${esc(p.name)}</th>`)}</tr></thead>
-  <tbody>${state.rounds.map((r,i)=>`<tr class="round"><td colspan="${ps.length+1}"><div>Ronde ${i+1}${state.rounds.length>1?`<button data-del="${i}" aria-label="Ronde ${i+1} verwijderen">Verwijderen</button>`:''}</div></td></tr>
-  ${r.map((row,j)=>`<tr><th scope="row">${j===PLUS?'Plus':'− '+(j+1)}</th>${cells(p=>`<td><input id="c-${i}-${j}-${p.id}" data-c="${i},${j},${p.id}" inputmode="numeric" enterkeyhint="next" autocomplete="off" maxlength="5" placeholder="–" aria-label="${esc(p.name)}, ronde ${i+1}, ${j===PLUS?'pluspunten':'minpunten rij '+(j+1)}" value="${row[p.id]===undefined?'':fmt(row[p.id])}" class="${row[p.id]<0?'neg':''}"></td>`)}</tr>`).join('')}
-  <tr class="sum"><th scope="row">Totaal</th>${cells(p=>`<td data-s="${i},${p.id}"></td>`)}</tr>`).join('')}</tbody>
-  <tfoot><tr><th scope="row">Stand</th>${cells(p=>`<td data-t="${p.id}"></td>`)}</tr></tfoot>`;
+  <thead><tr><th></th>${cells((p,k)=>`<th scope="col">${nameOf(p,k)}</th>`)}</tr></thead>
+  <tbody>${state.rounds.map((r,i)=>`<tr class="round"><td colspan="${ps.length+1}"><div>${T.round(i+1)}${state.rounds.length>1?`<button data-del="${i}" aria-label="${T.removeRound(i+1)}">${T.remove}</button>`:''}</div></td></tr>
+  ${r.map((row,j)=>`<tr><th scope="row">${j===PLUS?T.plus:'− '+(j+1)}</th>${cells((p,k)=>`<td><input id="c-${i}-${j}-${p.id}" data-c="${i},${j},${p.id}" inputmode="numeric" enterkeyhint="next" autocomplete="off" maxlength="5" placeholder="–" aria-label="${nameOf(p,k)}, ${T.round(i+1)}, ${j===PLUS?T.plusPts:T.minusPts(j+1)}" value="${row[p.id]===undefined?'':fmt(row[p.id])}" class="${row[p.id]<0?'neg':''}"></td>`)}</tr>`).join('')}
+  <tr class="sum"><th scope="row">${T.total}</th>${cells(p=>`<td data-s="${i},${p.id}"></td>`)}</tr>`).join('')}</tbody>
+  <tfoot><tr><th scope="row">${T.score}</th>${cells(p=>`<td data-t="${p.id}"></td>`)}</tr></tfoot>`;
   totals();
 }
 function totals(){
@@ -129,7 +157,7 @@ $('t').addEventListener('click',({target:e})=>{
   if(e.dataset.del===undefined)return;
   delAt=+e.dataset.del;
   if(!filled(state.rounds[delAt]))return drop();
-  $('delT').textContent=`Ronde ${delAt+1} verwijderen?`;$('del').showModal();
+  $('delT').textContent=T.askRound(delAt+1);$('del').showModal();
 });
 function drop(){state.rounds.splice(delAt,1);save();render()}
 $('delNo').onclick=()=>$('del').close();
@@ -142,15 +170,15 @@ $('addRound').onclick=()=>{
 function openPlayers(isNew){
   fresh=isNew;
   draft=state?state.players.map(p=>({...p})):Array.from({length:4},()=>({id:null,name:''}));
-  $('dt').textContent=isNew?'Nieuw spel':'Spelers';
-  $('ok').textContent=isNew?'Start':'Klaar';
   $('cancel').hidden=!state;
   drawPlayers();$('dlg').showModal();
 }
 function drawPlayers(){
+  $('dt').textContent=fresh?T.newGame:T.players;
+  $('ok').textContent=fresh?T.start:T.done;
   const gone=state?.players.some(p=>!draft.some(d=>d.id===p.id));
-  $('note').textContent=fresh?(state?.rounds.some(filled)?'Let op: de punten van het huidige spel worden gewist.':'Wie speelt er mee?'):gone?'Let op: de punten van verwijderde spelers worden gewist.':'Pas namen aan of voeg iemand toe.';
-  $('list').innerHTML=draft.map((p,k)=>`<div class="p"><input id="n-${k}" maxlength="20" autocomplete="off" enterkeyhint="next" placeholder="Speler ${k+1}" aria-label="Naam speler ${k+1}" value="${esc(p.name)}"><button type="button" data-k="${k}" aria-label="Speler ${k+1} verwijderen" ${draft.length<=MIN?'disabled':''}>×</button></div>`).join('');
+  $('note').textContent=fresh?(state?.rounds.some(filled)?T.gameLost:T.who):gone?T.playersLost:T.edit;
+  $('list').innerHTML=draft.map((p,k)=>`<div class="p"><input id="n-${k}" maxlength="20" autocomplete="off" enterkeyhint="next" placeholder="${T.player(k+1)}" aria-label="${T.nameOf(k+1)}" value="${esc(p.name)}"><button type="button" data-k="${k}" aria-label="${T.removePlayer(k+1)}" ${draft.length<=MIN?'disabled':''}>×</button></div>`).join('');
   $('add').disabled=draft.length>=MAX;
 }
 $('list').addEventListener('input',({target:e})=>{draft[+e.id.slice(2)].name=e.value});
@@ -166,7 +194,7 @@ $('dlg').addEventListener('close',()=>{if(!state)openPlayers(true)});
 $('f').addEventListener('submit',e=>{
   e.preventDefault();
   let next=state?.next??1;
-  const players=draft.map((p,k)=>({id:p.id??next++,name:p.name.trim()||`Speler ${k+1}`}));
+  const players=draft.map(p=>({id:p.id??next++,name:p.name.trim()}));
   let rounds=[emptyRound()];
   if(!fresh)rounds=state.rounds.map(r=>r.map(row=>Object.fromEntries(players.filter(p=>row[p.id]!==undefined).map(p=>[p.id,row[p.id]]))));
   state={next,players,rounds};
@@ -175,7 +203,28 @@ $('f').addEventListener('submit',e=>{
 $('players').onclick=()=>openPlayers(false);
 $('new').onclick=()=>openPlayers(true);
 
-render();
+function applyLang(){
+  T=TEXT[lang];
+  document.documentElement.lang=lang;
+  for(const [id,k] of Object.entries({players:'players',new:'newGame',msg:'noSave',addRound:'addRound',add:'add',cancel:'cancel',delNo:'cancel',delYes:'remove',delP:'roundLost'}))$(id).textContent=T[k];
+  for(const g of document.querySelectorAll('.lang')){
+    g.setAttribute('aria-label',T.lang);
+    for(const b of g.children)b.setAttribute('aria-pressed',b.dataset.lang===lang);
+  }
+  render();
+  if(draft)drawPlayers();
+}
+for(const g of document.querySelectorAll('.lang')){
+  g.innerHTML=[['nl','Nederlands'],['fr','Français'],['en','English']].map(([l,n])=>`<button type="button" data-lang="${l}" lang="${l}" aria-label="${n}">${l.toUpperCase()}</button>`).join('');
+  g.addEventListener('click',({target:b})=>{
+    if(!b.dataset.lang)return;
+    lang=b.dataset.lang;
+    try{localStorage.setItem(LANG_KEY,lang)}catch{}
+    applyLang();
+  });
+}
+
+applyLang();
 if(!state)openPlayers(true);
 try{navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch{}
 }

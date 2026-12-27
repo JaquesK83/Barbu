@@ -5,6 +5,7 @@ Scoreblad voor het kaartspel Barbu, als web-app voor Android en iPhone.
 - 2 tot 10 spelers (kolommen), zoveel rondes als je wilt.
 - Per ronde 5 rijen minpunten en 1 rij pluspunten. Je typt alleen cijfers; het teken volgt uit de rij.
 - Totaal per ronde en de stand over alle rondes worden automatisch berekend.
+- Nederlands, Frans en Engels; de app volgt eerst de taal van het toestel en onthoudt je keuze.
 - Punten worden op het toestel bewaard en de app werkt offline.
 
 ## Online zetten
